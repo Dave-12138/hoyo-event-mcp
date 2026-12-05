@@ -98,12 +98,12 @@ npm i -g github:Dave-12138/hoyo-event-mcp#dist
 | `status` | string | `active` 进行中、`upcoming` 未开始、`ended` 已结束。 |
 | `annId` | integer | 公告 ID，用于去重和匹配正文。 |
 | `source` | string | `list` 表示纯文本公告，`pic` 表示图文资讯。 |
-| `content` | string \| null | 公告正文纯文本，保留段落和列表换行；没有取到正文时为 `null`。 |
+| `content` | string \| null | 公告正文 Markdown；没有取到正文时为 `null`。 |
 | `images` | string[] | 正文中的图片地址，按出现顺序去重。 |
 
 时间按公告时区的本地时间输出，默认是 UTC+8。`daysLeft` 按真实时间差计算，与显示时的时区无关。
 
-公告接口没有提供按 `ann_id` 访问的正文网页地址，所以每条活动直接带上正文纯文本和图片地址，不再给出跳转链接。
+公告接口没有提供按 `ann_id` 访问的正文网页地址，所以每条活动直接带上正文 Markdown 和图片地址，不再给出跳转链接。
 
 ## 数据源
 
@@ -188,7 +188,7 @@ npm install
 npm run build
 ```
 
-构建会先执行 `tsc` 类型检查，再用 Vite 把服务打包成单个 ESM 文件 `dist/index.js`，同时生成 source map。运行依赖 `@modelcontextprotocol/server` 和 `zod` 保持为外部依赖，由包管理器安装。HTML 实体解码使用 `entities`，该依赖在构建时打包进产物。
+构建会先执行 `tsc` 类型检查，再用 Vite 把服务打包成单个 ESM 文件 `dist/index.js`，同时生成 source map。运行依赖 `@modelcontextprotocol/server`、`node-html-markdown` 和 `zod` 保持为外部依赖，由包管理器安装。HTML 实体解码使用 `entities`，该依赖在构建时打包进产物。
 
 ### 测试
 
@@ -219,7 +219,7 @@ npm test
 
 - `src/index.ts`：stdio 入口、配置加载、启动和关闭处理。
 - `src/config.ts`：游戏配置、环境变量、公告地址组装。
-- `src/announcements.ts`：公告列表和正文接口请求、超时、响应解析、HTML 转纯文本和图片提取。
+- `src/announcements.ts`：公告列表和正文接口请求、超时、响应解析、HTML 转 Markdown 和图片提取。
 - `src/filter.ts`：各游戏筛选规则、通用排除词、活动名规范化和时间处理。
 - `src/service.ts`：三款游戏并发抓取、进程内缓存、失败回退和结果汇总。
 - `src/tools.ts`：`list_events` 的参数、JSON 文本和 `structuredContent`。

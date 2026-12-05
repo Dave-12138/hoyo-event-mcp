@@ -21,7 +21,7 @@ export interface EventsQuery {
 }
 
 export interface StoredEvent extends EventRecord {
-    /** 公告正文纯文本；没有取到正文时为 null。 */
+    /** 公告正文 Markdown；没有取到正文时为 null。 */
     content: string | null;
     /** 正文中的图片地址。 */
     images: string[];

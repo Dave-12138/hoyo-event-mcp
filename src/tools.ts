@@ -25,7 +25,7 @@ export function registerEventTools(server: McpServer, config: AppConfig, service
         {
             title: "查看限时活动",
             description:
-                "列出米哈游官方公告中当前可参与的限时玩法活动，覆盖原神、崩铁和绝区零。默认只返回已经开始且尚未结束的活动；includeUpcoming=true 时加入尚未开始的活动，includeEnded=true 时加入已结束的活动；game 可以只看一款游戏。返回 JSON 文本和 structuredContent，每个活动包含活动名、公告标题、起止时间、距结束天数、状态、公告 ID、正文纯文本和正文图片地址。时间按公告时区的本地时间输出。结果在进程内缓存，刷新失败时会回退到上次缓存。",
+                "列出米哈游官方公告中当前可参与的限时玩法活动，覆盖原神、崩铁和绝区零。默认只返回已经开始且尚未结束的活动；includeUpcoming=true 时加入尚未开始的活动，includeEnded=true 时加入已结束的活动；game 可以只看一款游戏。返回 JSON 文本和 structuredContent，每个活动包含活动名、公告标题、起止时间、距结束天数、状态、公告 ID、正文 Markdown 和正文图片地址。时间按公告时区的本地时间输出。结果在进程内缓存，刷新失败时会回退到上次缓存。",
             inputSchema: listEventsInputSchema,
             annotations: {
                 title: "查看限时活动",

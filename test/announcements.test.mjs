@@ -1,7 +1,7 @@
 import test, { after, before, describe } from "node:test";
 import assert from "node:assert/strict";
 import { loadConfig } from "../src/config.ts";
-import { fetchAnnouncementContents, fetchAnnouncements, htmlToText } from "../src/announcements.ts";
+import { fetchAnnouncementContents, fetchAnnouncements, htmlToMarkdown } from "../src/announcements.ts";
 import { startMockServer } from "./fixtures.mjs";
 
 function testLogger() {
@@ -64,7 +64,7 @@ describe("公告抓取", { concurrency: false }, () => {
         assert.deepEqual(logger.warnings, []);
     });
 
-    test("解析公告正文并转成纯文本", async () => {
+    test("解析公告正文并转成 Markdown", async () => {
         const logger = testLogger();
         const genshin = await fetchAnnouncementContents(config.games.genshin, {
             requestTimeoutMs: 2_000,
@@ -97,16 +97,16 @@ describe("公告抓取", { concurrency: false }, () => {
     });
 
     test("HTML 正文转换保留段落、列表和链接", () => {
-        const { text, images } = htmlToText(
+        const { text, images } = htmlToMarkdown(
             '<p>第一段</p><p>第二段<br>换行</p><ul><li>条目一</li><li>条目二</li></ul><p><img src="https://example.com/a.png"><img src="https://example.com/a.png"></p><p><a href="https://example.com/page?x=1&amp;y=2">活动页面</a></p>'
         );
-        assert.match(text, /第一段\n第二段\n换行/);
+        assert.match(text, /第一段\n\n第二段 {2}\n换行/);
         assert.match(text, /- 条目一\n- 条目二/);
-        assert.match(text, /活动页面（https:\/\/example\.com\/page\?x=1&y=2）/);
+        assert.match(text, /\[活动页面\]\(https:\/\/example\.com\/page\?x=1&y=2\)/);
         assert.ok(!text.includes("<"));
         assert.deepEqual(images, ["https://example.com/a.png"]);
         assert.equal(
-            htmlToText("<p>未完&hellip;待续&mdash;&ldquo;引号&rdquo;</p>").text,
+            htmlToMarkdown("<p>未完&hellip;待续&mdash;&ldquo;引号&rdquo;</p>").text,
             "未完…待续—“引号”"
         );
     });

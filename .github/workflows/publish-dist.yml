@@ -63,6 +63,7 @@ jobs:
             engines: root.engines,
             dependencies: {
               "@modelcontextprotocol/server": readVersion("@modelcontextprotocol/server"),
+              "node-html-markdown": readVersion("node-html-markdown"),
               zod: readVersion("zod")
             }
           };

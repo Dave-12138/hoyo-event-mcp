@@ -16,6 +16,7 @@ export default defineConfig({
             external: [
                 /^@modelcontextprotocol\//,
                 /^zod(\/|$)/,
+                "node-html-markdown",
                 /^node:/,
                 ...builtinModules
             ]

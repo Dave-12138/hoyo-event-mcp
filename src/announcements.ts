@@ -1,4 +1,5 @@
-import { decodeHTML, decodeHTMLAttribute } from "entities";
+import { decodeHTML } from "entities";
+import { NodeHtmlMarkdown } from "node-html-markdown";
 
 import { buildAnnouncementUrl, buildContentUrl, type GameApiConfig } from "./config.js";
 import type { Logger } from "./logger.js";
@@ -19,7 +20,7 @@ export interface AnnouncementContent {
     annId: number;
     /** 去掉 HTML 标签后的公告标题。 */
     title: string;
-    /** 正文纯文本，保留段落和列表换行。 */
+    /** 正文 Markdown。 */
     text: string;
     /** 正文中的图片地址，按出现顺序去重。 */
     images: string[];
@@ -116,7 +117,7 @@ export async function fetchAnnouncements(
     return entries;
 }
 
-/** 抓取全部公告正文，返回每条公告的纯文本和图片地址。 */
+/** 抓取全部公告正文，返回每条公告的 Markdown 和图片地址。 */
 export async function fetchAnnouncementContents(
     game: GameApiConfig,
     options: FetchAnnouncementsOptions
@@ -147,7 +148,7 @@ export async function fetchAnnouncementContents(
                 continue;
             }
             const html = typeof record.content === "string" ? record.content : "";
-            const { text, images } = htmlToText(html);
+            const { text, images } = htmlToMarkdown(html);
             if (text.length === 0 && images.length === 0) {
                 continue;
             }
@@ -345,58 +346,27 @@ export function stripHtml(value: string): string {
     return decodeHTML(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
-const BLOCK_END_TAGS =
-    /<\/(?:p|div|section|article|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|pre|figure|figcaption)\s*>/gi;
-
 /**
- * 把公告正文的 HTML 转成纯文本，段落和列表换行保留；
- * 同时收集正文中的图片地址。
+ * 把公告正文的 HTML 转成 Markdown，并收集正文中的图片地址。
+ * 正文中有以 &lt;t …&gt; 形式转义的标签，先解码实体再交给转换器。
  */
-export function htmlToText(html: string): { text: string; images: string[] } {
+export function htmlToMarkdown(html: string): { text: string; images: string[] } {
     const images: string[] = [];
-    const collectImages = (value: string): string =>
-        value.replace(/<img\b[^>]*>/gi, (tag) => {
-            const src = readAttribute(tag, "src");
-            if (src !== undefined && src.length > 0 && !src.startsWith("data:")) {
-                images.push(src);
+    const markdown = new NodeHtmlMarkdown(
+        { bulletMarker: "-" },
+        {
+            img: ({ node }) => {
+                const src = node.getAttribute("src");
+                if (typeof src === "string" && src.length > 0 && !src.startsWith("data:")) {
+                    images.push(src);
+                }
+                return { ignore: true };
             }
-            return "";
-        });
-
-    const withoutScripts = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
-    const withLinks = collectImages(withoutScripts).replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (anchor) => {
-        const href = readAttribute(anchor, "href");
-        const label = decodeHTML(anchor.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
-        if (href === undefined || href.length === 0) {
-            return label;
         }
-        return label.length > 0 && label !== href ? `${label}（${href}）` : href;
-    });
+    ).translate(decodeHTML(html));
 
-    // 正文中有以 &lt;t&gt; 形式转义的标签，解码后再清理一次标签和图片。
-    const text = collectImages(decodeHTML(withLinks))
-        .replace(/<br\s*\/?>/gi, "\n")
-        .replace(/<li\b[^>]*>/gi, "\n- ")
-        .replace(BLOCK_END_TAGS, "\n")
-        .replace(/<[^>]*>/g, "")
-        .replace(/[ \t\f\v\u00a0\u3000]+/g, " ")
-        .replace(/ *\n */g, "\n")
-        .replace(/\n{3,}/g, "\n\n")
-        .replace(/\n{2,}(?=- )/g, "\n")
-        .trim();
-
-    return { text, images: [...new Set(images)] };
-}
-
-function readAttribute(tag: string, name: string): string | undefined {
-    const doubleQuoted = new RegExp(`${name}\\s*=\\s*"([^"]*)"`, "i").exec(tag);
-    if (doubleQuoted) {
-        return decodeHTMLAttribute(doubleQuoted[1]).trim();
-    }
-    const singleQuoted = new RegExp(`${name}\\s*=\\s*'([^']*)'`, "i").exec(tag);
-    if (singleQuoted) {
-        return decodeHTMLAttribute(singleQuoted[1]).trim();
-    }
-    const unquoted = new RegExp(`${name}\\s*=\\s*([^\\s>]+)`, "i").exec(tag);
-    return unquoted ? decodeHTMLAttribute(unquoted[1]).trim() : undefined;
+    return {
+        text: markdown.replace(/\u00a0/g, " ").trim(),
+        images: [...new Set(images)]
+    };
 }
