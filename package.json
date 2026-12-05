@@ -29,6 +29,7 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^26.6.6",
+    "entities": "^9.0.0",
     "tsx": "^4.0.0",
     "typescript": "^5.9.3",
     "vite": "^8.1.4"

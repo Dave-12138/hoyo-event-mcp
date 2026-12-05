@@ -188,7 +188,7 @@ npm install
 npm run build
 ```
 
-构建会先执行 `tsc` 类型检查，再用 Vite 把服务打包成单个 ESM 文件 `dist/index.js`，同时生成 source map。运行依赖 `@modelcontextprotocol/server` 和 `zod` 保持为外部依赖，由包管理器安装。
+构建会先执行 `tsc` 类型检查，再用 Vite 把服务打包成单个 ESM 文件 `dist/index.js`，同时生成 source map。运行依赖 `@modelcontextprotocol/server` 和 `zod` 保持为外部依赖，由包管理器安装。HTML 实体解码使用 `entities`，该依赖在构建时打包进产物。
 
 ### 测试
 

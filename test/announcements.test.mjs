@@ -105,6 +105,10 @@ describe("公告抓取", { concurrency: false }, () => {
         assert.match(text, /活动页面（https:\/\/example\.com\/page\?x=1&y=2）/);
         assert.ok(!text.includes("<"));
         assert.deepEqual(images, ["https://example.com/a.png"]);
+        assert.equal(
+            htmlToText("<p>未完&hellip;待续&mdash;&ldquo;引号&rdquo;</p>").text,
+            "未完…待续—“引号”"
+        );
     });
 
     test("正文接口报错转为中文错误", async () => {

@@ -24,7 +24,7 @@
 ## Architecture
 
 - `src/config.ts`：定义三款游戏的列表和正文接口地址、固定查询参数、可覆盖的 UID/等级/区域/平台/渠道，以及缓存和超时配置。
-- `src/announcements.ts`：请求列表和正文接口，处理 HTTP 状态、`retcode`、JSON、`data.list` / `data.pic_list` 结构、单请求超时、HTML 转纯文本和图片提取。
+- `src/announcements.ts`：请求列表和正文接口，处理 HTTP 状态、`retcode`、JSON、`data.list` / `data.pic_list` 结构、单请求超时、HTML 实体解码、转纯文本和图片提取。
 - `src/filter.ts`：按游戏规则和通用排除词筛选，限制活动期限为 90 天，规范化活动名，解析和格式化公告时间，按 `ann_id` 去重。
 - `src/service.ts`：并发抓取三款游戏的列表和正文，按 `ann_id` 和标题匹配正文，维护进程内缓存，失败时回退到上次快照，按查询参数过滤开始/结束状态并汇总结果。
 - `src/tools.ts`：`list_events` 的 Zod 参数、JSON 文本和 `structuredContent`。
@@ -39,6 +39,7 @@
 - TypeScript 使用 `NodeNext` 模块解析，源码中的相对导入必须带 `.js` 扩展名。
 - 面向用户的文本、错误信息和代码注释使用中文。
 - 运行依赖保持为外部依赖：`@modelcontextprotocol/server` 和 `zod`。
+- `entities` 是开发依赖，由 Vite 打包进 `dist/index.js`，不列入运行依赖。
 - 公告时间按 `HOYO_EVENT_TIMEZONE_OFFSET`（默认 UTC+8）解析和格式化，不使用进程本地时区；`daysLeft` 用时间戳计算。
 - 接口返回的原始标题先去掉 HTML 标签，再参与关键词匹配；返回的 `title` 是去标签后的公告标题。
 - 活动名取标题中第一个 `「…」` 的内容；标题外的活动类后缀在提取前去掉。
@@ -59,7 +60,7 @@
 - 崩铁 `data.list` 里的条目即使标题看起来像活动也不读取。
 - 绝区零 `福利活动` 标签的签到福利不取；`活动公告` 标签里的 `城募` 也不取。
 - 正文接口是同一根地址下的 `getAnnContent`，查询参数与列表接口相同。
-- 正文 HTML 中有以 `&lt;t …&gt;` 形式转义的标签，需要先解码实体再清理标签。
+- 正文 HTML 中有以 `&lt;t …&gt;` 形式转义的标签，需要先解码实体再清理标签；正文用 `decodeHTML` 解码，属性值用 `decodeHTMLAttribute`。
 - 总超时使用独立的 `AbortController`；任一游戏被取消后，服务会把该游戏记为失败并尝试回退缓存。
 - 测试中关闭 MCP 子进程可能延迟数秒，不要以进程立即退出作为通过条件。
 - 发布 `dist` 分支时，精简 `package.json` 不能包含 `prepack`、`prepare` 或 `devDependencies`，否则从 git 安装时会尝试构建。

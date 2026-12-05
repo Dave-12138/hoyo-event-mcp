@@ -1,3 +1,5 @@
+import { decodeHTML, decodeHTMLAttribute } from "entities";
+
 import { buildAnnouncementUrl, buildContentUrl, type GameApiConfig } from "./config.js";
 import type { Logger } from "./logger.js";
 
@@ -338,22 +340,9 @@ function truncate(value: string, maxLength: number): string {
     return singleLine.length > maxLength ? `${singleLine.slice(0, maxLength)}...` : singleLine;
 }
 
-const NAMED_ENTITIES: Record<string, string> = {
-    amp: "&",
-    lt: "<",
-    gt: ">",
-    quot: '"',
-    apos: "'",
-    nbsp: " "
-};
-
-function isValidCodePoint(codePoint: number): boolean {
-    return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff;
-}
-
-/** 去掉 HTML 标签、解码常见实体并合并空白。 */
+/** 去掉 HTML 标签、解码 HTML 实体并合并空白。 */
 export function stripHtml(value: string): string {
-    return decodeEntities(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+    return decodeHTML(value.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 const BLOCK_END_TAGS =
@@ -377,7 +366,7 @@ export function htmlToText(html: string): { text: string; images: string[] } {
     const withoutScripts = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
     const withLinks = collectImages(withoutScripts).replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, (anchor) => {
         const href = readAttribute(anchor, "href");
-        const label = decodeEntities(anchor.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+        const label = decodeHTML(anchor.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
         if (href === undefined || href.length === 0) {
             return label;
         }
@@ -385,7 +374,7 @@ export function htmlToText(html: string): { text: string; images: string[] } {
     });
 
     // 正文中有以 &lt;t&gt; 形式转义的标签，解码后再清理一次标签和图片。
-    const text = collectImages(decodeEntities(withLinks))
+    const text = collectImages(decodeHTML(withLinks))
         .replace(/<br\s*\/?>/gi, "\n")
         .replace(/<li\b[^>]*>/gi, "\n- ")
         .replace(BLOCK_END_TAGS, "\n")
@@ -402,27 +391,12 @@ export function htmlToText(html: string): { text: string; images: string[] } {
 function readAttribute(tag: string, name: string): string | undefined {
     const doubleQuoted = new RegExp(`${name}\\s*=\\s*"([^"]*)"`, "i").exec(tag);
     if (doubleQuoted) {
-        return decodeEntities(doubleQuoted[1]).trim();
+        return decodeHTMLAttribute(doubleQuoted[1]).trim();
     }
     const singleQuoted = new RegExp(`${name}\\s*=\\s*'([^']*)'`, "i").exec(tag);
     if (singleQuoted) {
-        return decodeEntities(singleQuoted[1]).trim();
+        return decodeHTMLAttribute(singleQuoted[1]).trim();
     }
     const unquoted = new RegExp(`${name}\\s*=\\s*([^\\s>]+)`, "i").exec(tag);
-    return unquoted ? decodeEntities(unquoted[1]).trim() : undefined;
-}
-
-function decodeEntities(value: string): string {
-    return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, entity: string) => {
-        const lower = entity.toLowerCase();
-        if (lower.startsWith("#x")) {
-            const codePoint = Number.parseInt(lower.slice(2), 16);
-            return isValidCodePoint(codePoint) ? String.fromCodePoint(codePoint) : match;
-        }
-        if (lower.startsWith("#")) {
-            const codePoint = Number.parseInt(lower.slice(1), 10);
-            return isValidCodePoint(codePoint) ? String.fromCodePoint(codePoint) : match;
-        }
-        return NAMED_ENTITIES[lower] ?? match;
-    });
+    return unquoted ? decodeHTMLAttribute(unquoted[1]).trim() : undefined;
 }
